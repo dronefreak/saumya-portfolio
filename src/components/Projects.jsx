@@ -205,7 +205,7 @@ function ProjectCard({ project, index }) {
               href={project.links.demo}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs font-display font-semibold text-cyan-400 border border-cyan-400/30 bg-cyan-400/08 rounded-md px-2.5 py-1 hover:bg-cyan-400/15 transition-colors duration-200"
+              className="text-xs font-display font-semibold text-cyan-400 border border-cyan-400/30 bg-cyan-400/[0.08] rounded-md px-2.5 py-1 hover:bg-cyan-400/15 transition-colors duration-200"
             >
               <span className="section-label text-[10px]">HF Demo</span>
             </a>

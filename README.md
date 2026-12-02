@@ -35,28 +35,31 @@ src/
 ├── index.css              # Tailwind layers + hand-written CSS (glass-card, buttons, keyframes)
 │
 ├── components/            # one file per page section, self-contained
-│   ├── Nav.jsx             # fixed header, scroll-spy-free anchor nav, mobile menu
-│   ├── Hero.jsx            # headline, role typewriter, live stat row, radar visualization
-│   ├── Story.jsx           # career/timeline arc — reads data/experience.js
-│   ├── Skills.jsx          # tech stack grid — reads data/skills.js
-│   ├── Projects.jsx        # project cards w/ live GitHub stars — reads data/projects.js
-│   ├── LiveDemos.jsx        # embedded Hugging Face Space iframes — reads data/demos.js
-│   ├── Publications.jsx     # papers/patents w/ live citations — reads data/publications.js
-│   ├── Contact.jsx          # contact link grid
+│   ├── Nav.jsx               # fixed header, anchor nav, resume download, mobile menu
+│   ├── Hero.jsx              # headline, role typewriter, skill constellation + live stat rows
+│   ├── SkillConstellation.jsx # canvas skill graph shown in the Hero panel — reads data/skills.js
+│   ├── Story.jsx             # experience strip + expandable timeline — reads data/experience.js
+│   ├── Projects.jsx          # project cards w/ live GitHub + HF stats — reads data/projects.js
+│   ├── LiveDemos.jsx         # embedded Hugging Face Space iframes — reads data/demos.js
+│   ├── Publications.jsx      # papers/patents w/ live citations — reads data/publications.js
+│   ├── Contact.jsx           # contact CTA + link grid with live profile stats
 │   └── Footer.jsx
 │
 ├── data/                   # ← content lives here, edit these, not the components
-│   ├── experience.js        # story[] — the Story timeline
-│   ├── skills.js             # skills[] — name/color/icon path per skill
+│   ├── experience.js         # story[] — the Story timeline
+│   ├── skills.js             # allSkills[] — name/color/icon path per skill
 │   ├── projects.js           # projects[] — featured project cards
-│   ├── demos.js               # demos[] — embedded HF Space URLs
-│   ├── publications.js        # publications[], patents[], authorStats — papers section
-│   └── committees.js           # committees[] — service/leadership roles (not yet wired to a component)
+│   ├── demos.js              # demos[] — embedded HF Space URLs
+│   ├── publications.js       # publications[], patents[], authorStats — papers section
+│   ├── social.js             # linkedinStats — hand-entered (LinkedIn has no public API)
+│   ├── statFallbacks.js      # numbers shown while live stats load or if an API fails
+│   └── committees.js         # committees[] — service/leadership roles (not yet wired to a component)
 │
 └── hooks/                   # live-data fetchers, each with localStorage caching + static fallback
-    ├── useGitHubStats.js      # useGitHubRepo, useGitHubProfile, useGitHubTotalStars
-    ├── useHFStats.js           # useHFStats (aggregate), useHFModel (single repo)
-    └── useSemanticScholar.js   # useSemanticScholar — batched citation-count lookups
+    ├── useGitHubStats.js     # useGitHubRepo, useGitHubProfile, useGitHubTotalStars
+    ├── useHFStats.js         # useHFStats (aggregate), useHFCollection, useHFModel
+    ├── useSemanticScholar.js # useSemanticScholar — batched citation-count lookups
+    └── useCanvasLoop.js      # shared DPR-aware, pause-when-offscreen canvas render loop
 ```
 
 Top-level: `index.html`, `vite.config.js`, `tailwind.config.js` (palette, fonts, keyframes), `vercel.json` (SPA rewrite), `public/favicon.svg`.
@@ -68,14 +71,16 @@ Everything a fork actually needs to change lives in `src/data/*.js` — the comp
 | File | Controls |
 |---|---|
 | `data/experience.js` | Career timeline nodes shown in Story |
-| `data/skills.js` | Tech stack icons/colors shown in Skills |
+| `data/skills.js` | Tech stack icons/colors shown in the Hero skill constellation |
 | `data/projects.js` | Featured project cards |
 | `data/demos.js` | Embedded live demo Spaces |
 | `data/publications.js` | Papers, patents, and the author-stats line |
+| `data/social.js` | Hand-entered LinkedIn follower count |
+| `data/statFallbacks.js` | Fallback numbers shown while live stats load or if an API fails |
 
-Section order and which sections render at all is controlled in `src/App.jsx`. The `Skills` section is currently commented out there — uncomment it to bring it back.
+Section order and which sections render at all is controlled in `src/App.jsx`.
 
-Colors, fonts, and custom keyframes (radar sweep, pulse-dot, shimmer) are in `tailwind.config.js`; component-level CSS classes (`.glass-card`, `.btn-primary`, `.tag-pill`, etc.) are in `src/index.css`.
+Colors, fonts, and custom keyframes (pulse-dot, fade-up, shimmer) are in `tailwind.config.js`; component-level CSS classes (`.glass-card`, `.btn-primary`, `.tag-pill`, etc.) are in `src/index.css`.
 
 ## Live data
 

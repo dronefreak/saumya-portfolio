@@ -34,13 +34,16 @@ export function useGitHubRepo(owner, repo, staticStars, staticForks) {
     }
 
     fetch(`https://api.github.com/repos/${owner}/${repo}`)
-      .then(r => r.json())
+      .then(r => {
+        // 403 (rate limit) / 404 → fall through to the static fallback below
+        if (!r.ok) throw new Error(`GitHub API ${r.status}`)
+        return r.json()
+      })
       .then(data => {
-        if (data.stargazers_count !== undefined) {
-          const fresh = { stars: data.stargazers_count, forks: data.forks_count }
-          setCache(cacheKey, fresh)
-          setStats({ ...fresh, loaded: true })
-        }
+        if (data.stargazers_count === undefined) throw new Error('GitHub API: unexpected response')
+        const fresh = { stars: data.stargazers_count, forks: data.forks_count }
+        setCache(cacheKey, fresh)
+        setStats({ ...fresh, loaded: true })
       })
       .catch(() => {
         setStats({ stars: staticStars, forks: staticForks, loaded: true })
@@ -59,7 +62,11 @@ export function useGitHubProfile(owner) {
     if (cached) { setProfile(cached); return }
 
     fetch(`https://api.github.com/users/${owner}`)
-      .then(r => r.json())
+      .then(r => {
+        // Don't cache a rate-limit error body as a profile full of undefineds
+        if (!r.ok) throw new Error(`GitHub API ${r.status}`)
+        return r.json()
+      })
       .then(data => {
         const fresh = {
           followers: data.followers,

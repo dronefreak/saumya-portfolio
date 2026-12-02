@@ -4,6 +4,7 @@ import { useHFStats } from '../hooks/useHFStats'
 import { useGitHubTotalStars, useGitHubProfile } from '../hooks/useGitHubStats'
 import { authorStats } from '../data/publications'
 import { linkedinStats } from '../data/social'
+import { statFallbacks } from '../data/statFallbacks'
 
 // Formats a live number — returns fallback string while still loading (null)
 function fmtCount(n, fallback) {
@@ -141,16 +142,16 @@ export default function Contact() {
     ),
     GitHub: (
       <>
-        <Num>{fmtCount(gh.repoCount, '30+')}</Num> Repos · <Num>{fmtCount(gh.totalStars, '700+')}</Num> Stars ·{' '}
-        <Num>{fmtCount(gh.totalForks, '200+')}</Num> Forks · <Num>{fmtCount(ghProfile?.followers, '80+')}</Num> Followers ·
+        <Num>{fmtCount(gh.repoCount, statFallbacks.github.repos)}</Num> Repos · <Num>{fmtCount(gh.totalStars, statFallbacks.github.stars)}</Num> Stars ·{' '}
+        <Num>{fmtCount(gh.totalForks, statFallbacks.github.forks)}</Num> Forks · <Num>{fmtCount(ghProfile?.followers, statFallbacks.github.followers)}</Num> Followers ·
         Open to collaboration
       </>
     ),
     'Hugging Face': (
       <>
-        <Num>{fmtCount(hf.modelCount, '35+')}</Num> Models · <Num>{fmtFull(hf.totalDownloads, '0')}</Num> Downloads ·{' '}
-        <Num>{fmtCount(hf.totalLikes, '350+')}</Num> Likes · <Num>{fmtCount(hf.followers, '40+')}</Num> Followers ·{' '}
-        <Num>{fmtCount(hf.discussions, '140+')}</Num> Discussions
+        <Num>{fmtCount(hf.modelCount, statFallbacks.huggingface.models)}</Num> Models · <Num>{fmtFull(hf.totalDownloads, '0')}</Num> Downloads ·{' '}
+        <Num>{fmtCount(hf.totalLikes, statFallbacks.huggingface.likes)}</Num> Likes · <Num>{fmtCount(hf.followers, statFallbacks.huggingface.followers)}</Num> Followers ·{' '}
+        <Num>{fmtCount(hf.discussions, statFallbacks.huggingface.discussions)}</Num> Discussions
       </>
     ),
     // Same numbers as the Research section's stats bar (src/data/publications.js, updated by hand from Scholar)

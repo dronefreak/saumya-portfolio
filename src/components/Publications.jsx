@@ -115,7 +115,7 @@ function PubCard({ pub, index }) {
             href={pub.links.doi}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs font-display font-semibold text-cyan-400/80 border border-cyan-400/25 bg-cyan-400/08 rounded-md px-3 py-1.5 hover:bg-cyan-400/15 hover:text-cyan-400 transition-colors duration-200"
+            className="text-xs font-display font-semibold text-cyan-400/80 border border-cyan-400/25 bg-cyan-400/[0.08] rounded-md px-3 py-1.5 hover:bg-cyan-400/15 hover:text-cyan-400 transition-colors duration-200"
           >
             DOI ↗
           </a>
@@ -125,7 +125,7 @@ function PubCard({ pub, index }) {
             href={pub.links.arxiv}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs font-display font-semibold text-cyan-400/80 border border-cyan-400/25 bg-cyan-400/08 rounded-md px-3 py-1.5 hover:bg-cyan-400/15 hover:text-cyan-400 transition-colors duration-200"
+            className="text-xs font-display font-semibold text-cyan-400/80 border border-cyan-400/25 bg-cyan-400/[0.08] rounded-md px-3 py-1.5 hover:bg-cyan-400/15 hover:text-cyan-400 transition-colors duration-200"
           >
             arXiv ↗
           </a>
@@ -135,7 +135,7 @@ function PubCard({ pub, index }) {
             href={pub.links.github}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs font-display font-semibold text-cyan-400/80 border border-cyan-400/25 bg-cyan-400/08 rounded-md px-3 py-1.5 hover:bg-cyan-400/15 hover:text-cyan-400 transition-colors duration-200"
+            className="text-xs font-display font-semibold text-cyan-400/80 border border-cyan-400/25 bg-cyan-400/[0.08] rounded-md px-3 py-1.5 hover:bg-cyan-400/15 hover:text-cyan-400 transition-colors duration-200"
           >
             Code ↗
           </a>
@@ -145,7 +145,7 @@ function PubCard({ pub, index }) {
             href={pub.links.huggingface}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs font-display font-semibold text-cyan-400/80 border border-cyan-400/25 bg-cyan-400/08 rounded-md px-3 py-1.5 hover:bg-cyan-400/15 hover:text-cyan-400 transition-colors duration-200"
+            className="text-xs font-display font-semibold text-cyan-400/80 border border-cyan-400/25 bg-cyan-400/[0.08] rounded-md px-3 py-1.5 hover:bg-cyan-400/15 hover:text-cyan-400 transition-colors duration-200"
           >
             HF ↗
           </a>
@@ -155,7 +155,7 @@ function PubCard({ pub, index }) {
             href={pub.links.huggingface_demo}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs font-display font-semibold text-cyan-400/80 border border-cyan-400/25 bg-cyan-400/08 rounded-md px-3 py-1.5 hover:bg-cyan-400/15 hover:text-cyan-400 transition-colors duration-200"
+            className="text-xs font-display font-semibold text-cyan-400/80 border border-cyan-400/25 bg-cyan-400/[0.08] rounded-md px-3 py-1.5 hover:bg-cyan-400/15 hover:text-cyan-400 transition-colors duration-200"
           >
             Demo ↗
           </a>
@@ -286,7 +286,7 @@ function PatentCard({ patent, index }) {
             href={patent.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs font-display font-semibold text-cyan-400/80 border border-cyan-400/25 bg-cyan-400/08 rounded-md px-3 py-1.5 hover:bg-cyan-400/15 hover:text-cyan-400 transition-colors duration-200"
+            className="text-xs font-display font-semibold text-cyan-400/80 border border-cyan-400/25 bg-cyan-400/[0.08] rounded-md px-3 py-1.5 hover:bg-cyan-400/15 hover:text-cyan-400 transition-colors duration-200"
           >
             Google Patents ↗
           </a>

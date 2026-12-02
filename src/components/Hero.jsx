@@ -5,6 +5,7 @@ import { useHFStats } from '../hooks/useHFStats'
 import { useGitHubTotalStars } from '../hooks/useGitHubStats'
 import SkillConstellation from './SkillConstellation'
 import { authorStats, patents } from '../data/publications'
+import { statFallbacks } from '../data/statFallbacks'
 
 // Formats a live number — returns fallback string while still loading (null)
 function fmtCount(n, fallback) {
@@ -150,19 +151,19 @@ export default function Hero() {
       title: 'Hugging Face',
       items: [
         {
-          value: fmtCount(hf.datasetCount, '1'),
+          value: fmtCount(hf.datasetCount, statFallbacks.huggingface.datasets),
           label: 'Datasets',
           href: 'https://huggingface.co/dronefreak',
           loading: !hf.loaded,
         },
         {
-          value: fmtCount(hf.modelCount, '35+'),
+          value: fmtCount(hf.modelCount, statFallbacks.huggingface.models),
           label: 'Models',
           href: 'https://huggingface.co/dronefreak',
           loading: !hf.loaded,
         },
         {
-          value: fmtCount(hf.totalLikes, '350+'),
+          value: fmtCount(hf.totalLikes, statFallbacks.huggingface.likes),
           label: 'Likes',
           href: 'https://huggingface.co/dronefreak',
           loading: !hf.loaded,
@@ -173,19 +174,19 @@ export default function Hero() {
       title: 'GitHub',
       items: [
         {
-          value: fmtCount(gh.repoCount, '30+'),
+          value: fmtCount(gh.repoCount, statFallbacks.github.repos),
           label: 'Repos',
           href: 'https://github.com/dronefreak?tab=repositories',
           loading: !gh.loaded,
         },
         {
-          value: fmtCount(gh.totalForks, '700+'),
+          value: fmtCount(gh.totalForks, statFallbacks.github.forks),
           label: 'Forks',
           href: 'https://github.com/dronefreak',
           loading: !gh.loaded,
         },
         {
-          value: fmtCount(gh.totalStars, '700+'),
+          value: fmtCount(gh.totalStars, statFallbacks.github.stars),
           label: 'Stars',
           href: 'https://github.com/dronefreak',
           loading: !gh.loaded,

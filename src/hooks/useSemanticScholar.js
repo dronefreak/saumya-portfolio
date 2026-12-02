@@ -62,11 +62,16 @@ function runBatch() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ids }),
   })
-    .then(r => r.json())
+    .then(r => {
+      // A 429/5xx returns an error object, not an array — treat it as a failure so it
+      // isn't cached as "no citations" for the next 30 minutes.
+      if (!r.ok) throw new Error(`S2 API ${r.status}`)
+      return r.json()
+    })
     .then(results => {
+      if (!Array.isArray(results)) throw new Error('S2 API: unexpected response')
       ids.forEach((id, i) => {
-        const entry = Array.isArray(results) ? results[i] : null
-        const fresh = { citations: entry?.citationCount ?? null }
+        const fresh = { citations: results[i]?.citationCount ?? null }
         setCache(cacheKeyFor(id), fresh)
         batch.get(id)?.forEach(cb => cb({ ...fresh, loaded: true }))
       })
