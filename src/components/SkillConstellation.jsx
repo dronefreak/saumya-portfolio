@@ -4,34 +4,46 @@ import { useCanvasLoop } from '../hooks/useCanvasLoop'
 
 // Skills as glowing nodes joined by the tools they actually work with. Signals travel
 // along the links; hovering a node lights up its connections and dims the rest.
-// Positions are normalised (0–1) and hand-placed in loose clusters (ML, edge deploy, robotics, MLOps).
+//
+// Reads top → bottom as the deployment pipeline: train (Python, NumPy, PyTorch, TensorFlow)
+// → export (ONNX) → optimise (TensorRT) → run on the vehicle (ROS, RTMaps), with experiment
+// tracking (W&B, MLflow) and CI (Jenkins, Git) down the right-hand side.
+//
+// Positions are normalised (0–1) and hand-placed so that no two links cross, no link passes
+// through another node, and no link runs through a label (nodes with x > 0.72 put their label
+// on the left). If you add a node or link, re-check those three things.
 
 const LAYOUT = {
   // Train (top)
-  Python: [0.44, 0.22],
-  PyTorch: [0.24, 0.14],
-  TensorFlow: [0.64, 0.14],
-  NumPy: [0.28, 0.36],
-  // Optimise (centre) — the hinge between Train and Integrate, kept close to both
-  ONNX: [0.46, 0.46],
-  TensorRT: [0.34, 0.62],
-  // Integrate (bottom-left) — pulled in closer so the Optimise → Integrate edges stay short
-  ROS: [0.16, 0.58],
-  RTMaps: [0.22, 0.8],
-  // MLOps (right)
-  MLflow: [0.68, 0.4],
-  'Weights & Biases': [0.84, 0.3],
-  Jenkins: [0.84, 0.58],
-  Git: [0.6, 0.72],
+  Python: [0.32, 0.15],
+  NumPy: [0.5, 0.09],
+  PyTorch: [0.56, 0.3],
+  TensorFlow: [0.28, 0.4],
+  // Export → optimise (centre)
+  ONNX: [0.48, 0.52],
+  TensorRT: [0.34, 0.68],
+  // Run on the vehicle (bottom-left)
+  ROS: [0.12, 0.6],
+  RTMaps: [0.18, 0.84],
+  // Experiment tracking (right)
+  'Weights & Biases': [0.86, 0.18],
+  MLflow: [0.84, 0.42],
+  // CI (bottom-right)
+  Git: [0.84, 0.66],
+  Jenkins: [0.6, 0.8],
 }
 
 const LINKS = [
-  ['Python', 'PyTorch'], ['Python', 'TensorFlow'], ['Python', 'NumPy'], ['PyTorch', 'NumPy'],
+  // Train
+  ['Python', 'NumPy'], ['Python', 'PyTorch'], ['Python', 'TensorFlow'], ['NumPy', 'PyTorch'],
+  // Export → optimise
   ['PyTorch', 'ONNX'], ['TensorFlow', 'ONNX'], ['ONNX', 'TensorRT'],
-  ['TensorRT', 'ROS'], ['ROS', 'RTMaps'], ['TensorRT', 'RTMaps'],
-  ['PyTorch', 'MLflow'], ['TensorFlow', 'MLflow'], ['NumPy', 'MLflow'],
-  ['MLflow', 'Jenkins'], ['Jenkins', 'Git'], ['MLflow', 'Git'],
-  ['MLflow', 'Weights & Biases'], ['Weights & Biases', 'Jenkins'],
+  // Run on the vehicle (rospy nodes; TensorRT engines inside ROS / RTMaps components)
+  ['Python', 'ROS'], ['TensorRT', 'ROS'], ['TensorRT', 'RTMaps'], ['ROS', 'RTMaps'],
+  // Experiment tracking
+  ['PyTorch', 'Weights & Biases'], ['PyTorch', 'MLflow'],
+  // CI: builds from Git, promotes models in the MLflow registry, builds + regression-tests TensorRT engines
+  ['Git', 'Jenkins'], ['Jenkins', 'MLflow'], ['Jenkins', 'TensorRT'],
 ]
 
 export default function SkillConstellation({ className = '' }) {

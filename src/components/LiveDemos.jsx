@@ -6,6 +6,7 @@ function DemoCard({ demo, index }) {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, amount: 0.15 })
   const [loaded, setLoaded] = useState(false)
+  const [active, setActive] = useState(false) // iframe isn't created until the visitor clicks
 
   return (
     <motion.div
@@ -46,25 +47,52 @@ function DemoCard({ demo, index }) {
         </div>
       </div>
 
-      {/* Iframe embed */}
+      {/* Embed — click-to-load. Each Space iframe pulls in a full Gradio app (several MB of JS)
+          and may have to wake a sleeping Space, so nothing loads until the visitor asks for it. */}
       <div className="relative" style={{ height: '500px' }}>
-        {/* Loading placeholder */}
-        {!loaded && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-navy-800/50 gap-3">
-            <div className="w-8 h-8 border-2 border-cyan-400/30 border-t-cyan-400 rounded-full animate-spin" />
-            <span className="text-white/30 text-sm font-body">Loading Space…</span>
-          </div>
+        {!active ? (
+          <button
+            type="button"
+            onClick={() => setActive(true)}
+            className="group absolute inset-0 w-full flex flex-col items-center justify-center gap-4 bg-navy-800/50 border-t border-white/[0.06] hover:bg-cyan-400/[0.04] transition-colors duration-200"
+            style={
+              demo.previewImage
+                ? { backgroundImage: `linear-gradient(rgba(8,15,26,0.6), rgba(8,15,26,0.6)), url(${demo.previewImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+                : undefined
+            }
+            aria-label={`Launch live demo: ${demo.title}`}
+          >
+            <span className="w-16 h-16 rounded-full flex items-center justify-center bg-cyan-400/10 border border-cyan-400/30 text-cyan-400 group-hover:bg-cyan-400/20 group-hover:scale-105 transition-all duration-200">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.14v13.72a1 1 0 001.52.85l11.2-6.86a1 1 0 000-1.7L9.52 4.29A1 1 0 008 5.14z" />
+              </svg>
+            </span>
+            <span className="font-display font-semibold text-sm text-white/80 group-hover:text-white">
+              Launch live demo
+            </span>
+            <span className="font-body text-xs text-white/40 max-w-xs text-center px-6">
+              Loads the Hugging Face Space here. If it's been asleep, the first load can take up to a minute.
+            </span>
+          </button>
+        ) : (
+          <>
+            {!loaded && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-navy-800/50 gap-3">
+                <div className="w-8 h-8 border-2 border-cyan-400/30 border-t-cyan-400 rounded-full animate-spin" />
+                <span className="text-white/30 text-sm font-body">Loading Space…</span>
+              </div>
+            )}
+            <iframe
+              src={demo.embedUrl}
+              title={demo.title}
+              width="100%"
+              height="100%"
+              className="border-0"
+              onLoad={() => setLoaded(true)}
+              allow="camera;microphone"
+            />
+          </>
         )}
-        <iframe
-          src={demo.embedUrl}
-          title={demo.title}
-          width="100%"
-          height="100%"
-          className="border-0"
-          onLoad={() => setLoaded(true)}
-          loading="lazy"
-          allow="camera;microphone"
-        />
       </div>
     </motion.div>
   )

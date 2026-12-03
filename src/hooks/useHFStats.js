@@ -1,26 +1,8 @@
 import { useState, useEffect } from 'react'
+import { cachedFetch } from '../lib/cache'
 
-// ─── Same caching layer as useGitHubStats ─────────────────────────────────────
 const CACHE_TTL = 5 * 60 * 1000 // 5 minutes
 const HF_API = 'https://huggingface.co/api'
-
-function getCached(key) {
-  try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return null
-    const { value, timestamp } = JSON.parse(raw)
-    if (Date.now() - timestamp > CACHE_TTL) return null
-    return value
-  } catch {
-    return null
-  }
-}
-
-function setCache(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify({ value, timestamp: Date.now() }))
-  } catch {}
-}
 
 // ─── Internal fetcher ─────────────────────────────────────────────────────────
 // HF API is public and unauthenticated for public repos.
@@ -70,9 +52,15 @@ async function fetchHFAggregate(username) {
     models.reduce((acc, m) => acc + (m.downloadsAllTime ?? m.downloads ?? 0), 0) +
     datasets.reduce((acc, d) => acc + (d.downloadsAllTime ?? d.downloads ?? 0), 0)
 
+  // `downloads` (without AllTime) is HF's rolling last-30-days count — shown as momentum.
+  const recentDownloads =
+    models.reduce((acc, m) => acc + (m.downloads ?? 0), 0) +
+    datasets.reduce((acc, d) => acc + (d.downloads ?? 0), 0)
+
   return {
     totalLikes,
     totalDownloads,
+    recentDownloads,
     modelCount: models.length,
     datasetCount: datasets.length,
     spaceCount: spaces.length,
@@ -100,7 +88,8 @@ async function fetchHFAggregate(username) {
 //
 // Returns:
 //   totalLikes     — sum of likes across models + datasets + spaces
-//   totalDownloads — sum of downloads across models + datasets (spaces not tracked by HF API)
+//   totalDownloads — all-time downloads across models + datasets (spaces not tracked by HF API)
+//   recentDownloads — same, but HF's rolling last-30-days count
 //   modelCount     — number of public models
 //   datasetCount   — number of public datasets
 //   spaceCount     — number of public spaces
@@ -112,6 +101,7 @@ export function useHFStats(username) {
   const [stats, setStats] = useState({
     totalLikes: null,
     totalDownloads: null,
+    recentDownloads: null,
     modelCount: null,
     datasetCount: null,
     spaceCount: null,
@@ -125,16 +115,9 @@ export function useHFStats(username) {
   useEffect(() => {
     if (!username) return
 
-    const cacheKey = `hf_stats_${username}`
-    const cached = getCached(cacheKey)
-    if (cached) {
-      setStats({ ...cached, loaded: true, error: null })
-      return
-    }
-
-    fetchHFAggregate(username)
+    // Shared with every other useHFStats caller on the page (Hero + Contact) — one fetch.
+    cachedFetch(`hf_stats_v2_${username}`, CACHE_TTL, () => fetchHFAggregate(username))
       .then(fresh => {
-        setCache(cacheKey, fresh)
         setStats({ ...fresh, loaded: true, error: null })
       })
       .catch(err => {
@@ -143,6 +126,38 @@ export function useHFStats(username) {
   }, [username])
 
   return stats
+}
+
+async function fetchHFCollection(collectionSlug) {
+  const r = await fetch(`${HF_API}/collections/${collectionSlug}`)
+  // A renamed/deleted collection 404s — reject to the static fallback instead of caching zeros.
+  if (!r.ok) throw new Error(`HF API ${r.status}`)
+  const data = await r.json()
+
+  // Only count repos owned by the collection's owner — a third-party dataset or mirror
+  // added to a collection must never inflate the totals.
+  const owner = collectionSlug.split('/')[0]
+  const items = (data.items || []).filter(item => item.id?.startsWith(`${owner}/`))
+  const likes = items.reduce((acc, item) => acc + (item.likes || 0), 0)
+
+  // Downloadable item types only — spaces have no download counter.
+  const downloadCounts = await Promise.all(
+    items
+      .filter(item => item.type === 'model' || item.type === 'dataset')
+      .map(item => {
+        const endpoint = item.type === 'dataset' ? 'datasets' : 'models'
+        return fetch(`${HF_API}/${endpoint}/${item.id}?${EXPAND_ALL_TIME}`)
+          .then(res => res.json())
+          .then(d => d.downloadsAllTime ?? d.downloads ?? 0)
+          .catch(() => item.downloads || 0)
+      })
+  )
+
+  return {
+    downloads: downloadCounts.reduce((acc, n) => acc + n, 0),
+    likes,
+    modelCount: items.length,
+  }
 }
 
 // ─── Hook: aggregate stats for a HF Collection (fixed list of repos) ──────────
@@ -167,45 +182,10 @@ export function useHFCollection(collectionSlug, staticDownloads = 0, staticLikes
   useEffect(() => {
     if (!collectionSlug) return
 
-    const cacheKey = `hf_collection_${collectionSlug.replace('/', '_')}`
-    const cached = getCached(cacheKey)
-    if (cached) {
-      setStats({ ...cached, loaded: true })
-      return
-    }
-
-    fetch(`${HF_API}/collections/${collectionSlug}`)
-      .then(r => {
-        // A renamed/deleted collection 404s — bail to the static fallback instead of caching zeros.
-        if (!r.ok) throw new Error(`HF API ${r.status}`)
-        return r.json()
-      })
-      .then(async data => {
-        // Only count repos owned by the collection's owner — a third-party dataset or mirror
-        // added to a collection must never inflate the totals.
-        const owner = collectionSlug.split('/')[0]
-        const items = (data.items || []).filter(item => item.id?.startsWith(`${owner}/`))
-        const likes = items.reduce((acc, item) => acc + (item.likes || 0), 0)
-
-        // Downloadable item types only — spaces have no download counter.
-        const downloadCounts = await Promise.all(
-          items
-            .filter(item => item.type === 'model' || item.type === 'dataset')
-            .map(item => {
-              const endpoint = item.type === 'dataset' ? 'datasets' : 'models'
-              return fetch(`${HF_API}/${endpoint}/${item.id}?${EXPAND_ALL_TIME}`)
-                .then(r => r.json())
-                .then(d => d.downloadsAllTime ?? d.downloads ?? 0)
-                .catch(() => item.downloads || 0)
-            })
-        )
-
-        const fresh = {
-          downloads: downloadCounts.reduce((acc, n) => acc + n, 0),
-          likes,
-          modelCount: items.length,
-        }
-        setCache(cacheKey, fresh)
+    cachedFetch(`hf_collection_${collectionSlug.replace('/', '_')}`, CACHE_TTL, () =>
+      fetchHFCollection(collectionSlug)
+    )
+      .then(fresh => {
         setStats({ ...fresh, loaded: true })
       })
       .catch(() => {
@@ -241,24 +221,16 @@ export function useHFModel(repoId, type = 'model', staticLikes = 0, staticDownlo
       ? `${HF_API}/spaces/${repoId}`
       : `${HF_API}/models/${repoId}?${EXPAND_ALL_TIME}`
 
-    const cacheKey = `hf_${type}_${repoId.replace('/', '_')}`
-    const cached = getCached(cacheKey)
-    if (cached) {
-      setStats({ ...cached, loaded: true })
-      return
-    }
-
-    fetch(endpoint)
-      .then(r => {
-        if (!r.ok) throw new Error(`HF API ${r.status}`)
-        return r.json()
-      })
-      .then(data => {
-        const fresh = {
-          likes: data.likes || 0,
-          downloads: data.downloadsAllTime ?? data.downloads ?? 0,
-        }
-        setCache(cacheKey, fresh)
+    cachedFetch(`hf_${type}_${repoId.replace('/', '_')}`, CACHE_TTL, async () => {
+      const r = await fetch(endpoint)
+      if (!r.ok) throw new Error(`HF API ${r.status}`)
+      const data = await r.json()
+      return {
+        likes: data.likes || 0,
+        downloads: data.downloadsAllTime ?? data.downloads ?? 0,
+      }
+    })
+      .then(fresh => {
         setStats({ ...fresh, loaded: true })
       })
       .catch(() => {

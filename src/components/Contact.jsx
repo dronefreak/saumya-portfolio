@@ -5,19 +5,7 @@ import { useGitHubTotalStars, useGitHubProfile } from '../hooks/useGitHubStats'
 import { authorStats } from '../data/publications'
 import { linkedinStats } from '../data/social'
 import { statFallbacks } from '../data/statFallbacks'
-
-// Formats a live number — returns fallback string while still loading (null)
-function fmtCount(n, fallback) {
-  if (n === null || n === undefined) return fallback
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}K+`
-  return `${n}`
-}
-
-// Full number with thousands separators (e.g. 116,131) — no K+ rounding
-function fmtFull(n, fallback) {
-  if (n === null || n === undefined) return fallback
-  return n.toLocaleString('en-US')
-}
+import { fmtCount, fmtFull } from '../lib/format'
 
 // A number inside a stats line, a touch brighter than the label text around it
 function Num({ children }) {
@@ -149,9 +137,13 @@ export default function Contact() {
     ),
     'Hugging Face': (
       <>
-        <Num>{fmtCount(hf.modelCount, statFallbacks.huggingface.models)}</Num> Models · <Num>{fmtFull(hf.totalDownloads, '0')}</Num> Downloads ·{' '}
-        <Num>{fmtCount(hf.totalLikes, statFallbacks.huggingface.likes)}</Num> Likes · <Num>{fmtCount(hf.followers, statFallbacks.huggingface.followers)}</Num> Followers ·{' '}
-        <Num>{fmtCount(hf.discussions, statFallbacks.huggingface.discussions)}</Num> Discussions
+        <Num>{fmtFull(hf.totalDownloads, statFallbacks.huggingface.downloads)}</Num> Downloads
+        {/* Momentum: HF's rolling 30-day count — only once the live number is in */}
+        {hf.recentDownloads ? (
+          <> (<Num>+{fmtCount(hf.recentDownloads).replace(/\+$/, '')}</Num> in the last 30 days)</>
+        ) : null}{' '}
+        ·{' '}
+        <Num>{fmtCount(hf.totalLikes, statFallbacks.huggingface.likes)}</Num> Likes · <Num>{fmtCount(hf.followers, statFallbacks.huggingface.followers)}</Num> Followers
       </>
     ),
     // Same numbers as the Research section's stats bar (src/data/publications.js, updated by hand from Scholar)

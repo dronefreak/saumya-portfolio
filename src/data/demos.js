@@ -1,6 +1,7 @@
 // ─── EDIT THIS FILE to add/remove live HuggingFace demos ─────────────────────
 // embedUrl: the iframe src for the Space
 // spaceUrl: the direct HuggingFace link
+// previewImage: optional — e.g. '/demos/visdrone.jpg' in public/, shown behind the "Launch live demo" button
 
 export const demos = [
   {

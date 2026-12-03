@@ -70,7 +70,8 @@ function PubCard({ pub, index }) {
   const gh = useGitHubRepo('dronefreak', pub.githubRepo || null, 0, 0)
 
   // HF model downloads — no-op if hfRepoId is absent
-  const hfSingle = useHFModel(pub.hfRepoId || null, 'model', 0, 0)
+  // (skipped when a collection is set — only one of the two is ever shown)
+  const hfSingle = useHFModel(pub.hfCollectionSlug ? null : pub.hfRepoId || null, 'model', 0, 0)
 
   // If hfCollectionSlug is set, show the model zoo's aggregate downloads instead
   // of this one repo's — e.g. CABiNet's downloads shown as the whole UAVid zoo total.

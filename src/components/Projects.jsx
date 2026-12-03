@@ -58,7 +58,7 @@ function ProjectCard({ project, index }) {
   // HuggingFace stats — single-repo hook is a no-op when hfRepoId is null,
   // collection hook is a no-op when hfCollectionSlug is null
   const hfSingle = useHFModel(
-    project.hfRepoId || null,
+    project.hfCollectionSlug ? null : project.hfRepoId || null,
     project.hfRepoType || 'model',
     0,
     project.hfDownloads || 0

@@ -21,8 +21,8 @@ export function useCanvasLoop(draw) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let W = 0
     let H = 0
-    let visible = true
-    let raf
+    let visible = false // the observer below fires once on observe() and starts the loop if on screen
+    let raf = null
 
     const size = () => {
       const r = box.getBoundingClientRect()
@@ -39,22 +39,24 @@ export function useCanvasLoop(draw) {
     ro.observe(box)
     size()
 
-    const io = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting
-    })
-    io.observe(box)
-
     const frame = t => {
-      if (W > 0 && visible) {
+      if (W > 0) {
         ctx.clearRect(0, 0, W, H)
         drawRef.current(ctx, W, H, reduce ? 0 : t)
       }
-      raf = requestAnimationFrame(frame)
+      raf = visible ? requestAnimationFrame(frame) : null
     }
-    raf = requestAnimationFrame(frame)
+
+    // Stop scheduling frames entirely while off-screen (not just skip drawing), and restart
+    // the loop when the canvas scrolls back into view.
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (visible && raf === null) raf = requestAnimationFrame(frame)
+    })
+    io.observe(box)
 
     return () => {
-      cancelAnimationFrame(raf)
+      if (raf !== null) cancelAnimationFrame(raf)
       ro.disconnect()
       io.disconnect()
     }

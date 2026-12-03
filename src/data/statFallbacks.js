@@ -10,10 +10,11 @@ export const statFallbacks = {
     followers: '80+',
   },
   huggingface: {
-    datasets: '1',
-    models: '35+',
-    likes: '350+',
-    followers: '40+',
-    discussions: '140+',
+    datasets: '70+',
+    models: '400+',
+    likes: '250+',
+    downloads: '1M+',
+    followers: '50+',
+    discussions: '900+',
   },
 }

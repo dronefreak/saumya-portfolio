@@ -55,6 +55,9 @@ src/
 │   ├── statFallbacks.js      # numbers shown while live stats load or if an API fails
 │   └── committees.js         # committees[] — service/leadership roles (not yet wired to a component)
 │
+├── lib/
+│   └── cache.js              # shared localStorage TTL cache + in-flight request de-duplication
+│
 └── hooks/                   # live-data fetchers, each with localStorage caching + static fallback
     ├── useGitHubStats.js     # useGitHubRepo, useGitHubProfile, useGitHubTotalStars
     ├── useHFStats.js         # useHFStats (aggregate), useHFCollection, useHFModel
@@ -86,7 +89,7 @@ Colors, fonts, and custom keyframes (pulse-dot, fade-up, shimmer) are in `tailwi
 
 Several sections fetch real numbers client-side instead of using static copy, each with a `localStorage` cache and a static fallback if the API call fails:
 
-- **GitHub** — stars/forks per repo, and account-wide totals (unauthenticated: 60 req/hr)
+- **GitHub** — account totals and every card's stars/forks come from one shared `/users/{name}/repos` call (unauthenticated: 60 req/hr)
 - **Hugging Face** — per-model downloads/likes, and account-wide totals
 - **Semantic Scholar** — citation counts, batched into a single request per page load to stay under their per-IP rate limit
 

@@ -6,19 +6,9 @@ import { useGitHubTotalStars } from '../hooks/useGitHubStats'
 import SkillConstellation from './SkillConstellation'
 import { authorStats, patents } from '../data/publications'
 import { statFallbacks } from '../data/statFallbacks'
+import { fmtCount, fmtFull, sortValue } from '../lib/format'
 
-// Formats a live number — returns fallback string while still loading (null)
-function fmtCount(n, fallback) {
-  if (n === null || n === undefined) return fallback
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}K+`
-  return `${n}`
-}
-
-// Full number with thousands separators (e.g. 116,482) — no K+ rounding
-function fmtFull(n, fallback) {
-  if (n === null || n === undefined) return fallback
-  return n.toLocaleString('en-US')
-}
+const sortAsc = items => [...items].sort((a, b) => a.sortBy - b.sortBy)
 
 const ROLES = [
   'Perception Architect',
@@ -119,28 +109,37 @@ export default function Hero() {
   const hf = useHFStats('dronefreak')
   const gh = useGitHubTotalStars('dronefreak')
 
+  const HF = 'https://huggingface.co/dronefreak'
+  const GH = 'https://github.com/dronefreak'
+  const fb = statFallbacks
+
   // loading: true  → value pulses while the API call is in flight
   // loading: false → static, never pulses
   // Fallback strings show instantly and are replaced once each API resolves.
-  // Grouped by meaning so the ribbon reads Career | Hugging Face | GitHub.
+  // Grouped by meaning so the ribbon reads Career | Hugging Face | GitHub; within each group
+  // the tiles are sorted smallest → largest (see sortAsc below), so the order follows the live
+  // numbers. `sortBy` is the raw number, or the fallback's number while still loading.
   const statGroups = [
     {
       title: 'Career',
       items: [
         {
           value: '6+',
+          sortBy: 6,
           label: 'Years',
           href: 'https://www.linkedin.com/in/sksaksena',
           loading: false,
         },
         {
           value: `${authorStats.publications}+`, // single source of truth: src/data/publications.js
+          sortBy: authorStats.publications,
           label: 'Publications',
           href: 'https://scholar.google.com/citations?user=BxQ0KDEAAAAJ',
           loading: false,
         },
         {
           value: `${patents.length}`, // no "+": exactly the published patents in src/data/publications.js
+          sortBy: patents.length,
           label: 'Patents',
           href: '#patents', // on-page anchor to the Patents cards
           loading: false,
@@ -151,21 +150,28 @@ export default function Hero() {
       title: 'Hugging Face',
       items: [
         {
-          value: fmtCount(hf.datasetCount, statFallbacks.huggingface.datasets),
+          value: fmtCount(hf.datasetCount, fb.huggingface.datasets),
+          sortBy: sortValue(hf.datasetCount, fb.huggingface.datasets),
           label: 'Datasets',
-          href: 'https://huggingface.co/dronefreak',
+          href: `${HF}/datasets`,
           loading: !hf.loaded,
         },
         {
-          value: fmtCount(hf.modelCount, statFallbacks.huggingface.models),
+          value: fmtCount(hf.modelCount, fb.huggingface.models),
+          sortBy: sortValue(hf.modelCount, fb.huggingface.models),
           label: 'Models',
-          href: 'https://huggingface.co/dronefreak',
+          href: `${HF}/models`,
           loading: !hf.loaded,
         },
         {
-          value: fmtCount(hf.totalLikes, statFallbacks.huggingface.likes),
-          label: 'Likes',
-          href: 'https://huggingface.co/dronefreak',
+          value: fmtCount(hf.totalDownloads, fb.huggingface.downloads),
+          sortBy: sortValue(hf.totalDownloads, fb.huggingface.downloads),
+          label: 'Downloads',
+          title: hf.totalDownloads
+            ? `${fmtFull(hf.totalDownloads)} all-time downloads` +
+              (hf.recentDownloads ? ` · ${fmtFull(hf.recentDownloads)} in the last 30 days` : '')
+            : undefined,
+          href: `${HF}/datasets`, // ~93% of downloads are datasets
           loading: !hf.loaded,
         },
       ],
@@ -174,26 +180,29 @@ export default function Hero() {
       title: 'GitHub',
       items: [
         {
-          value: fmtCount(gh.repoCount, statFallbacks.github.repos),
+          value: fmtCount(gh.repoCount, fb.github.repos),
+          sortBy: sortValue(gh.repoCount, fb.github.repos),
           label: 'Repos',
-          href: 'https://github.com/dronefreak?tab=repositories',
+          href: `${GH}?tab=repositories`,
           loading: !gh.loaded,
         },
         {
-          value: fmtCount(gh.totalForks, statFallbacks.github.forks),
+          value: fmtCount(gh.totalForks, fb.github.forks),
+          sortBy: sortValue(gh.totalForks, fb.github.forks),
           label: 'Forks',
-          href: 'https://github.com/dronefreak',
+          href: GH, // profile — GitHub has no per-user forks page
           loading: !gh.loaded,
         },
         {
-          value: fmtCount(gh.totalStars, statFallbacks.github.stars),
+          value: fmtCount(gh.totalStars, fb.github.stars),
+          sortBy: sortValue(gh.totalStars, fb.github.stars),
           label: 'Stars',
-          href: 'https://github.com/dronefreak',
+          href: `${GH}?tab=repositories&sort=stargazers`,
           loading: !gh.loaded,
         },
       ],
     },
-  ]
+  ].map(group => ({ ...group, items: sortAsc(group.items) }))
 
   return (
     <section
@@ -378,6 +387,7 @@ export default function Hero() {
                       href={stat.href || undefined}
                       target={stat.href && !stat.href.startsWith('#') ? '_blank' : undefined}
                       rel={stat.href && !stat.href.startsWith('#') ? 'noopener noreferrer' : undefined}
+                      title={stat.title}
                       className={`group flex flex-col justify-center text-center rounded-lg border border-cyan-400/[0.12] bg-white/[0.02] px-1.5 py-3 transition-colors duration-200 ${
                         stat.href ? 'cursor-pointer hover:border-cyan-400/30 hover:bg-cyan-400/[0.04]' : 'cursor-default'
                       }`}

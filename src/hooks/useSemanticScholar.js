@@ -1,26 +1,9 @@
 import { useState, useEffect } from 'react'
+import { getCached, setCache } from '../lib/cache'
 
 // Citations change slowly — 30 min cache is plenty
 const CACHE_TTL = 30 * 60 * 1000
 const S2_API = 'https://api.semanticscholar.org/graph/v1/paper'
-
-function getCached(key) {
-  try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return null
-    const { value, timestamp } = JSON.parse(raw)
-    if (Date.now() - timestamp > CACHE_TTL) return null
-    return value
-  } catch {
-    return null
-  }
-}
-
-function setCache(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify({ value, timestamp: Date.now() }))
-  } catch {}
-}
 
 function toPaperId(lookup) {
   return lookup.type === 'arxiv'
@@ -101,7 +84,7 @@ export function useSemanticScholar(lookup) {
 
     const paperId = toPaperId(lookup)
     const cacheKey = cacheKeyFor(paperId)
-    const cached = getCached(cacheKey)
+    const cached = getCached(cacheKey, CACHE_TTL)
     if (cached) { setData({ ...cached, loaded: true }); return }
 
     let cancelled = false

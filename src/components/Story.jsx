@@ -419,14 +419,30 @@ export default function Story() {
     // entrance animation (and the strip's click-to-expand) move the markers via a transform
     // and a height tween, neither of which ResizeObserver reliably catches mid-flight, so a
     // one-shot or resize-only measurement goes stale the moment those are still animating.
-    // The cost of a few getBoundingClientRect calls a frame is cheap enough to just always run.
-    let raf
+    // A few getBoundingClientRect calls a frame is cheap, but only while the timeline is
+    // actually on screen: the loop stops when it scrolls out of view (saves battery on
+    // phones, where most of the page is spent elsewhere) and restarts when it comes back.
+    let raf = null
     const loop = now => {
       measure(now)
       raf = requestAnimationFrame(loop)
     }
-    loop(performance.now())
-    return () => cancelAnimationFrame(raf)
+    const start = () => {
+      if (raf === null) raf = requestAnimationFrame(loop)
+    }
+    const stop = () => {
+      if (raf !== null) cancelAnimationFrame(raf)
+      raf = null
+    }
+
+    measure(performance.now()) // position the rail once up front, even before it's visible
+    const io = new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop()))
+    io.observe(container)
+
+    return () => {
+      stop()
+      io.disconnect()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
